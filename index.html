@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Physics AI for Crashworthiness — luminary.ai</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --navy:#1A1B2E; --navy3:#2A2B3D; --navy4:#242540;
+  --purple:#7B68EE; --purpleB:#9B8FFF; --purpleD:#6B5CE7;
+  --teal:#1D9E75; --tealL:#6EE7B7;
+  --amber:#E8A838; --amberD:#BA7517;
+  --w:#FFFFFF; --g1:#E0E0E0; --g2:#A0A0B0; --g3:#6B6B8A;
+}
+body { font-family:'Inter',sans-serif; background:#1A1B2E; color:var(--w); font-size:7.5pt; line-height:1.45; }
+.page { width:210mm; min-height:297mm; background:var(--navy); margin:0 auto; padding:10mm 11mm 9mm; position:relative; page-break-after:always; overflow:hidden; }
+
+/* Header */
+.ph { display:flex; justify-content:space-between; align-items:center; margin-bottom:5mm; padding-bottom:5px; border-bottom:1px solid rgba(255,255,255,0.08); }
+.logo { display:flex; align-items:center; gap:7px; }
+.logo-ring { width:18px; height:18px; position:relative; display:flex; align-items:center; justify-content:center; }
+.logo-ring::before, .logo-ring::after { content:''; position:absolute; border-radius:50%; border:1.5px solid var(--purple); }
+.logo-ring::before { width:18px; height:18px; opacity:0.6; }
+.logo-ring::after  { width:10px; height:10px; opacity:0.9; }
+.logo-dot { width:3.5px; height:3.5px; border-radius:50%; background:var(--purple); z-index:1; }
+.lname { font-size:8pt; font-weight:700; letter-spacing:.06em; }
+.lname span { color:var(--purple); }
+.htag  { font-size:5.5pt; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--g2); }
+
+/* Footer */
+.pf { position:absolute; bottom:7mm; left:11mm; right:11mm; display:flex; justify-content:space-between; font-size:5.5pt; color:var(--g3); border-top:1px solid rgba(255,255,255,0.06); padding-top:3px; }
+
+/* Title */
+.title-eye { font-family:'Roboto Mono',monospace; font-size:5.5pt; font-weight:500; letter-spacing:.2em; text-transform:uppercase; color:var(--purple); margin-bottom:3px; }
+.title-h   { font-size:14pt; font-weight:700; color:var(--w); margin-bottom:7px; }
+
+/* Arrow */
+.arrow { text-align:center; padding:2px 0; }
+.arrow-line { display:inline-flex; align-items:center; gap:7px; }
+.arrow-label { font-size:5pt; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:var(--g3); }
+.arrow-icon  { font-size:10pt; color:var(--g3); }
+
+/* Zone wrappers */
+.zone { border-radius:6px; padding:7px 9px; margin-bottom:4px; }
+.zone.z1 { background:rgba(148,163,184,.05); border:1px solid rgba(148,163,184,.2); }
+.zone.z2 { background:rgba(123,104,238,.04); border:1px solid rgba(123,104,238,.2); }
+.zone.z3 { background:rgba(29,158,117,.05);  border:1px solid rgba(29,158,117,.2); }
+
+.zone-label { font-family:'Roboto Mono',monospace; font-size:5pt; font-weight:500; letter-spacing:.2em; text-transform:uppercase; margin-bottom:5px; }
+.z1 .zone-label { color:var(--g2); }
+.z2 .zone-label { color:var(--purpleB); }
+.z3 .zone-label { color:var(--tealL); }
+
+/* Chips */
+.chips { display:flex; flex-wrap:wrap; gap:3px; }
+.chip { font-size:6pt; font-weight:500; padding:2.5px 7px; border-radius:3px; }
+.chip.c1 { background:rgba(148,163,184,.1); color:var(--g1); border:1px solid rgba(148,163,184,.2); }
+.chip.c3 { background:rgba(29,158,117,.1);  color:var(--tealL); border:1px solid rgba(29,158,117,.2); }
+.zone-note { font-size:5.5pt; color:var(--g3); font-style:italic; margin-top:5px; }
+
+/* Layers grid — platform zone */
+.layers { display:flex; flex-direction:column; gap:3px; margin-top:4px; }
+.layer { background:var(--navy3); border:1px solid rgba(255,255,255,.06); border-radius:4px; display:grid; grid-template-columns:130px 1fr; align-items:start; gap:0; overflow:hidden; }
+.layer-label { padding:5px 8px; border-right:1px solid rgba(255,255,255,.06); }
+.layer-num  { font-size:4.5pt; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--purpleB); margin-bottom:1px; }
+.layer-name { font-size:6.5pt; font-weight:700; color:var(--w); line-height:1.4; }
+.layer-sub  { font-size:5pt; font-weight:400; display:block; margin-top:1px; }
+.layer-chips{ padding:5px 8px; display:flex; flex-wrap:wrap; gap:2.5px; align-content:flex-start; }
+.lchip { font-size:5.5pt; padding:1.5px 6px; border-radius:3px; font-weight:500; }
+
+/* Split within a layer chips column */
+.chip-group { display:flex; flex-wrap:wrap; gap:2.5px; align-items:center; }
+.chip-group + .chip-group { border-top:1px solid rgba(255,255,255,0.06); padding-top:3px; margin-top:1px; }
+.group-label { font-family:'Roboto Mono',monospace; font-size:4.5pt; font-weight:600; letter-spacing:.14em; text-transform:uppercase; padding:1px 5px; border-radius:2px; white-space:nowrap; flex-shrink:0; }
+
+/* Layer accent colors */
+.l1 .lchip  { background:rgba(123,104,238,.1);  color:var(--purple);  border:1px solid rgba(123,104,238,.25); }
+.l2a .lchip { background:rgba(155,143,255,.1);  color:#BDB0FF;        border:1px solid rgba(155,143,255,.25); }
+.l2b .lchip { background:rgba(155,143,255,.08); color:#C8BEFF;        border:1px solid rgba(155,143,255,.2);  }
+.l3 .lchip  { background:rgba(107,92,231,.1);   color:#B0A0FF;        border:1px solid rgba(107,92,231,.25);  }
+.l4 .lchip  { background:rgba(232,168,56,.1);   color:var(--amber);   border:1px solid rgba(232,168,56,.25);  }
+.l5 .lchip  { background:rgba(29,158,117,.1);   color:var(--tealL);   border:1px solid rgba(29,158,117,.25);  }
+.l6 .lchip  { background:rgba(239,68,68,.07);   color:#FCA5A5;        border:1px solid rgba(239,68,68,.18);   }
+
+.l1  .layer-sub { color:var(--purple); }
+.l2a .layer-sub { color:#BDB0FF; }
+.l2b .layer-sub { color:#C8BEFF; }
+.l3  .layer-sub { color:#B0A0FF; }
+.l4  .layer-sub { color:var(--amber); }
+.l5  .layer-sub { color:var(--tealL); }
+.l6  .layer-sub { color:#FCA5A5; }
+
+.l1  .group-label { background:rgba(123,104,238,.12); color:var(--purple); }
+.l2a .group-label { background:rgba(155,143,255,.12); color:#BDB0FF; }
+.l3  .group-label { background:rgba(107,92,231,.12);  color:#B0A0FF; }
+.l5  .group-label { background:rgba(29,158,117,.12);  color:var(--tealL); }
+
+/* Split layer — two sub-rows stacked within the chips column */
+.layer-chips.split { flex-direction:column; gap:3px; }
+
+/* AI Studio surface bar */
+.ai-studio-row {
+  background:rgba(123,104,238,.08);
+  border:1px solid rgba(123,104,238,.25);
+  border-radius:4px;
+  display:flex; align-items:center; gap:8px;
+  padding:4px 8px;
+  margin-top:3px;
+}
+.ai-studio-label {
+  font-family:'Roboto Mono',monospace; font-size:5pt; font-weight:600;
+  letter-spacing:.14em; text-transform:uppercase; color:var(--purpleB);
+  white-space:nowrap; flex-shrink:0;
+}
+.ai-chips { display:flex; flex-wrap:wrap; gap:2.5px; }
+.ai-chip { font-size:5.5pt; padding:1.5px 6px; border-radius:3px; font-weight:500; background:rgba(123,104,238,.1); color:var(--purpleB); border:1px solid rgba(123,104,238,.2); }
+
+/* Human Review cross-cutting bar */
+.crosscut-bar {
+  background:rgba(232,168,56,.06);
+  border:1px solid rgba(232,168,56,.2);
+  border-radius:4px;
+  display:flex; align-items:center; gap:8px;
+  padding:3px 8px;
+  margin-top:3px;
+}
+.crosscut-label { font-family:'Roboto Mono',monospace; font-size:5pt; font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:var(--amber); white-space:nowrap; flex-shrink:0; }
+.crosscut-desc { font-size:5.5pt; color:var(--g2); }
+
+/* Feedback loop note */
+.feedback-note { font-size:5.5pt; color:var(--purpleB); padding:4px 4px 0; font-style:italic; border-top:1px solid rgba(123,104,238,.12); margin-top:4px; line-height:1.5; }
+
+/* Deploy modes */
+.deploy-row { display:flex; justify-content:center; gap:7px; margin-top:5px; padding-top:5px; border-top:1px solid rgba(255,255,255,.06); }
+.deploy-tag { font-size:5pt; font-weight:600; letter-spacing:.1em; text-transform:uppercase; padding:2px 7px; border-radius:3px; border:1px solid rgba(123,104,238,.3); color:var(--purpleB); }
+
+@page { size:A4 portrait; margin:0; }
+@media print {
+  body { background:#1A1B2E; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .page { margin:0; width:210mm; min-height:297mm; page-break-after:always; break-inside:avoid; overflow:hidden; }
+}
+</style>
+</head>
+<body>
+<div class="page" style="background:linear-gradient(135deg,#1A1B2E 0%,#12132A 55%,#1E1535 100%);">
+
+  <!-- Luminary ripple watermark -->
+  <svg style="position:absolute;right:-30px;top:-30px;width:240px;height:240px;opacity:0.06;pointer-events:none;" viewBox="0 0 280 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="230" cy="50" r="50"  stroke="#7B68EE" stroke-width="1.2"/>
+    <circle cx="230" cy="50" r="90"  stroke="#7B68EE" stroke-width="1"/>
+    <circle cx="230" cy="50" r="135" stroke="#7B68EE" stroke-width="0.9"/>
+    <circle cx="230" cy="50" r="185" stroke="#7B68EE" stroke-width="0.8"/>
+    <circle cx="230" cy="50" r="240" stroke="#7B68EE" stroke-width="0.6"/>
+  </svg>
+
+  <div class="ph" style="border-bottom-color:rgba(123,104,238,0.15);">
+    <div class="logo">
+      <div class="logo-ring"><div class="logo-dot"></div></div>
+      <span class="lname">LUMINARY<span>.AI</span></span>
+    </div>
+    <span class="htag">Physics AI for Crashworthiness · Reference Architecture · May 2026</span>
+  </div>
+
+  <div class="title-eye">Reference Architecture · luminary.ai</div>
+  <div class="title-h">Physics AI for Crashworthiness — Three Zones, Seven Functional Layers</div>
+
+  <!-- ── ZONE 1 ─────────────────────────────────────────────────────────── -->
+  <div class="zone z1">
+    <div class="zone-label">Zone 1 — Customer Crash Program Environment (existing data and infrastructure)</div>
+    <div class="chips">
+      <span class="chip c1">Full-Vehicle Crash Tests</span>
+      <span class="chip c1">ATD Channels (HIII / THOR / WorldSID / SID-IIs)</span>
+      <span class="chip c1">HIC15 / HIC36 / Nij / BrIC / Chest / Tibia Measurements</span>
+      <span class="chip c1">Vehicle Structural Sensors (rail, pillar, toe-pan)</span>
+      <span class="chip c1">Belt Load + Airbag Firing Events</span>
+      <span class="chip c1">Sled + Subsystem Tests</span>
+      <span class="chip c1">High-Speed Video + Photogrammetry</span>
+      <span class="chip c1">Intrusion Maps + Post-Test Scans</span>
+      <span class="chip c1">FE Crash Models (LS-DYNA / Radioss / PAM-CRASH)</span>
+      <span class="chip c1">DOE Runs + Design Variants</span>
+      <span class="chip c1">Material Cards + Restraint Models</span>
+      <span class="chip c1">Versioned Protocol Targets (NCAP / IIHS / FMVSS / Euro NCAP)</span>
+      <span class="chip c1">CAD / PLM + Design Lineage</span>
+      <span class="chip c1">Test Lab Records + Calibration Metadata</span>
+    </div>
+    <div class="zone-note">Customer-managed data assets. Luminary Cloud ingests and normalizes from them; does not replace the test lab or CAE environment.</div>
+  </div>
+
+  <div class="arrow">
+    <div class="arrow-line">
+      <span class="arrow-label">Ingest + Condition + Normalize</span>
+      <span class="arrow-icon">↓</span>
+    </div>
+  </div>
+
+  <!-- ── ZONE 2 ─────────────────────────────────────────────────────────── -->
+  <div class="zone z2">
+    <div class="zone-label">Zone 2 — Luminary Cloud Platform (seven functional layers — closed continuous-improvement loop)</div>
+
+    <div class="layers">
+
+      <!-- L1 -->
+      <div class="layer l1">
+        <div class="layer-label">
+          <div class="layer-num">Layer 1</div>
+          <div class="layer-name">Data Foundation<br><span class="layer-sub">Luminary Data Lake</span></div>
+        </div>
+        <div class="layer-chips">
+          <span class="lchip">Ingestion Connectors (test lab, CAE solver, CAD/PLM)</span>
+          <span class="lchip">Crash-Test Time-Series Lakehouse</span>
+          <span class="lchip">Channel / Dummy / Load-Case Ontology</span>
+          <span class="lchip">Design-Variant Asset Graph</span>
+          <span class="lchip">Data Quality Checks + Anomaly Flagging</span>
+          <span class="lchip">Feature Store</span>
+          <span class="lchip">Historical Program + Vehicle Log (data lineage anchor)</span>
+          <span class="lchip">Cross-Program Vehicle Archive (federated — data isolated by program)</span>
+        </div>
+      </div>
+
+      <!-- L2 — split into 2A Signal Conditioning + 2B Derived Metrics -->
+      <div class="layer l2a">
+        <div class="layer-label">
+          <div class="layer-num">Layer 2</div>
+          <div class="layer-name">Signal Conditioning<br>+ Derived Metrics<br><span class="layer-sub">Crashworthiness<br>Digital Thread</span></div>
+        </div>
+        <div class="layer-chips split">
+          <div class="chip-group">
+            <span class="group-label">2A · SIGNAL CONDITIONING</span>
+            <span class="lchip">Channel Naming Harmonization (cross-lab + cross-solver)</span>
+            <span class="lchip">SAE J211 / ISO 6487 Filter-Class Mapping</span>
+            <span class="lchip">Coordinate + Unit Alignment</span>
+            <span class="lchip">Time-Zero Synchronization</span>
+            <span class="lchip">Video-Frame Sync</span>
+            <span class="lchip">Data Lineage Tracking</span>
+          </div>
+          <div class="chip-group">
+            <span class="group-label">2B · DERIVED METRICS (physics-informed feature engineering)</span>
+            <span class="lchip">HIC15/36 · Nij · BrIC · Chest 3ms Clip · Tibia Index</span>
+            <span class="lchip">Intrusion Map Generation</span>
+            <span class="lchip">Design-Variant Lineage + Change Tracking</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- L3 — split into Base Representation + Task Heads -->
+      <div class="layer l3">
+        <div class="layer-label">
+          <div class="layer-num">Layer 3</div>
+          <div class="layer-name">Physics-Informed<br>Prediction<br><span class="layer-sub">Physics AI + Solvers</span></div>
+        </div>
+        <div class="layer-chips split">
+          <div class="chip-group">
+            <span class="group-label">BASE REPRESENTATION</span>
+            <span class="lchip">Crashworthiness Foundation Model</span>
+            <span class="lchip">Shared Crash Embeddings</span>
+            <span style="font-size:5pt;color:var(--g3);font-style:italic;padding:1px 0;">Governs retraining strategy and new-output addition</span>
+          </div>
+          <div class="chip-group">
+            <span class="group-label">TASK HEADS / SURROGATES</span>
+            <span class="lchip">Crash-Pulse Surrogate</span>
+            <span class="lchip">Intrusion Field Prediction</span>
+            <span class="lchip">Injury Metric Prediction (HIC / Nij / BrIC / chest / tibia)</span>
+            <span class="lchip">Component Energy-Absorption</span>
+            <span class="lchip">Restraint Response Approximation</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- L4 — single Physical Credibility Framework (absorbs UQ/OOD from L3) -->
+      <div class="layer l4">
+        <div class="layer-label">
+          <div class="layer-num">Layer 4</div>
+          <div class="layer-name">Physical Credibility<br>Framework<br><span class="layer-sub">Test-to-Sim Correlation</span></div>
+        </div>
+        <div class="layer-chips">
+          <span class="lchip">CORA + Channel-Level Correlation Scoring</span>
+          <span class="lchip">Physical Credibility Index</span>
+          <span class="lchip">Confidence Scoring + Uncertainty Quantification</span>
+          <span class="lchip">Out-of-Distribution Detection</span>
+          <span class="lchip">Model Gap Identification</span>
+          <span class="lchip">Systematic Bias vs. Random Variation Classification</span>
+          <span class="lchip">Root-Cause Hypothesis Ranking</span>
+          <span class="lchip">Design Sensitivity Analysis</span>
+          <span class="lchip">↺ Loop Sensor — credibility error signal triggers L6 retrain decision</span>
+        </div>
+      </div>
+
+      <!-- AI Studio surface -->
+      <div class="ai-studio-row">
+        <span class="ai-studio-label">AI Studio · User-Facing Surface</span>
+        <div class="ai-chips">
+          <span class="ai-chip">Safety Engineer Workspace</span>
+          <span class="ai-chip">CORA Review UI</span>
+          <span class="ai-chip">Countermeasure Sign-off</span>
+          <span class="ai-chip">Design Review Package Preview</span>
+          <span class="ai-chip">SDK + REST APIs</span>
+        </div>
+      </div>
+
+      <!-- L5 — typed agents + orchestrator -->
+      <div class="layer l5">
+        <div class="layer-label">
+          <div class="layer-num">Layer 5</div>
+          <div class="layer-name">Crash Design<br>Agents<br><span class="layer-sub">AI Studio + SDK + APIs</span></div>
+        </div>
+        <div class="layer-chips split">
+          <div class="chip-group">
+            <span class="group-label">ANALYTICAL</span>
+            <span class="lchip">Root-Cause Analysis Agent</span>
+            <span class="lchip">Test Evidence Summarization Agent</span>
+          </div>
+          <div class="chip-group">
+            <span class="group-label">GENERATIVE</span>
+            <span class="lchip">Countermeasure Recommendation Agent</span>
+            <span class="lchip">DOE + Variant Planning Agent</span>
+            <span class="lchip">Safety Target Tracking Agent</span>
+            <span class="lchip">Report Generation Agent</span>
+          </div>
+          <div class="chip-group">
+            <span class="group-label">ORCHESTRATION</span>
+            <span class="lchip">Agent Router — tool selection, invocation order, cross-agent memory, human handoff</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Human Review cross-cutting bar -->
+      <div class="crosscut-bar">
+        <span class="crosscut-label">↔ Human Review + Approval</span>
+        <span class="crosscut-desc">Cross-cutting governance — engineering sign-off gates every agent output before downstream action</span>
+      </div>
+
+      <!-- L6 — MLOps + single audit home + Protocol Version Manager -->
+      <div class="layer l6">
+        <div class="layer-label">
+          <div class="layer-num">Layer 6</div>
+          <div class="layer-name">MLOps &amp; Governance<br><span class="layer-sub">AI Studio + SDK</span></div>
+        </div>
+        <div class="layer-chips">
+          <span class="lchip">Model Registry + Model Lineage</span>
+          <span class="lchip">Drift Detection + Retraining (triggered by L4 credibility signal)</span>
+          <span class="lchip">Protocol Version Manager (NCAP / IIHS / Euro NCAP / FMVSS — ripples to L3 targets + L4 thresholds)</span>
+          <span class="lchip">Program / Vehicle / Variant Hierarchy</span>
+          <span class="lchip">Access Controls + Audit Trail (single cross-cutting service)</span>
+          <span class="lchip">Shadow Mode + Deployment Approvals</span>
+          <span class="lchip">Cross-Program Federated Learning (data stays within program boundary)</span>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="feedback-note">↺ Corrected loop: new test/sim → L1/L2 ingest+normalize → L3 predict → <strong>L4 credibility error signal</strong> → L6 drift decision → L3 retrain. L4 is the loop's sensor. Cross-program learning is federated — data isolated per program boundary; surrogate improvements are the transferable artifact, not raw test data.</div>
+
+    <div class="deploy-row">
+      <span class="deploy-tag">Public Cloud SaaS</span>
+      <span class="deploy-tag">In-VPC Public Cloud</span>
+      <span class="deploy-tag">Private Cloud / Data Center</span>
+    </div>
+  </div>
+
+  <div class="arrow">
+    <div class="arrow-line">
+      <span class="arrow-label">Ranked Countermeasures · Evidence Packages · Program Decisions</span>
+      <span class="arrow-icon">↓</span>
+    </div>
+  </div>
+
+  <!-- ── ZONE 3 ─────────────────────────────────────────────────────────── -->
+  <div class="zone z3">
+    <div class="zone-label">Zone 3 — Engineering + Business Outcomes</div>
+    <div class="chips">
+      <span class="chip c3">Fewer Late Physical Retests</span>
+      <span class="chip c3">Faster Crash Design Loop</span>
+      <span class="chip c3">More Design Variants Before Design Freeze</span>
+      <span class="chip c3">Earlier Architecture-Issue Detection</span>
+      <span class="chip c3">Better Rating + Compliance Confidence</span>
+      <span class="chip c3">Reduced Conservative Overdesign + Mass</span>
+      <span class="chip c3">Lower Late Tooling + Launch Risk</span>
+      <span class="chip c3">Institutional Crash Knowledge Preserved + Searchable</span>
+      <span class="chip c3">Design Review Package (Auto-Generated)</span>
+      <span class="chip c3">Surrogate Cost-Coverage Analytics</span>
+    </div>
+    <div class="zone-note">Physical test data anchors reality. Simulation data expands the design space. AI models learn from both. The system does not replace crash engineers — it makes every test a high-value learning event.</div>
+  </div>
+
+  <div class="pf">
+    <span>luminary.ai Confidential · luminary.ai</span>
+    <span>Physics AI for Crashworthiness · May 2026</span>
+  </div>
+
+</div>
+</body>
+</html>
